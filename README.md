@@ -1,26 +1,24 @@
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
--- Xóa GUI cũ nếu chạy lại script để tránh trùng
 if playerGui:FindFirstChild("PlayerInfoBanner") then
 	playerGui.PlayerInfoBanner:Destroy()
 end
 
--- Tạo ScreenGui
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "PlayerInfoBanner"
 screenGui.ResetOnSpawn = false
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = playerGui
 
--- Khung chính góc trái
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainFrame"
 mainFrame.Size = UDim2.new(0, 275, 0, 82)
-mainFrame.Position = UDim2.new(0, 16, 0, 118) -- Điều chỉnh vị trí cao/thấp tùy ý
+mainFrame.Position = UDim2.new(0, 16, 0, 118)
 mainFrame.BackgroundColor3 = Color3.fromRGB(22, 22, 28)
 mainFrame.BackgroundTransparency = 0.1
 mainFrame.BorderSizePixel = 0
@@ -35,7 +33,6 @@ mainStroke.Color = Color3.fromRGB(70, 72, 90)
 mainStroke.Thickness = 1.5
 mainStroke.Parent = mainFrame
 
--- Khung ảnh đại diện bên trái
 local avatarFrame = Instance.new("Frame")
 avatarFrame.Name = "AvatarFrame"
 avatarFrame.Size = UDim2.new(0, 62, 0, 62)
@@ -60,7 +57,6 @@ avatarImage.BackgroundTransparency = 1
 avatarImage.ScaleType = Enum.ScaleType.Crop
 avatarImage.Parent = avatarFrame
 
--- Lấy ảnh avatar của người bật script
 task.spawn(function()
 	local thumbType = Enum.ThumbnailType.HeadShot
 	local thumbSize = Enum.ThumbnailSize.Size150x150
@@ -72,7 +68,6 @@ task.spawn(function()
 	end
 end)
 
--- Tên hiển thị (DisplayName)
 local displayNameLabel = Instance.new("TextLabel")
 displayNameLabel.Name = "DisplayNameLabel"
 displayNameLabel.Size = UDim2.new(1, -112, 0, 26)
@@ -86,7 +81,6 @@ displayNameLabel.TextXAlignment = Enum.TextXAlignment.Left
 displayNameLabel.TextTruncate = Enum.TextTruncate.AtEnd
 displayNameLabel.Parent = mainFrame
 
--- Tên tài khoản (@Username)
 local usernameLabel = Instance.new("TextLabel")
 usernameLabel.Name = "UsernameLabel"
 usernameLabel.Size = UDim2.new(1, -90, 0, 22)
@@ -100,7 +94,6 @@ usernameLabel.TextXAlignment = Enum.TextXAlignment.Left
 usernameLabel.TextTruncate = Enum.TextTruncate.AtEnd
 usernameLabel.Parent = mainFrame
 
--- Nút X đỏ để đóng banner
 local closeButton = Instance.new("TextButton")
 closeButton.Name = "CloseButton"
 closeButton.Size = UDim2.new(0, 28, 0, 28)
@@ -117,6 +110,48 @@ closeButton.Parent = mainFrame
 local closeCorner = Instance.new("UICorner")
 closeCorner.CornerRadius = UDim.new(0, 8)
 closeCorner.Parent = closeButton
+
+-- Logic kéo thả khung trên cả Touch (điện thoại) và Mouse (PC)
+local dragging = false
+local dragInput
+local dragStart
+local startPos
+
+local function updatePosition(input)
+	local delta = input.Position - dragStart
+	mainFrame.Position = UDim2.new(
+		startPos.X.Scale,
+		startPos.X.Offset + delta.X,
+		startPos.Y.Scale,
+		startPos.Y.Offset + delta.Y
+	)
+end
+
+mainFrame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = mainFrame.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+mainFrame.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and input == dragInput then
+		updatePosition(input)
+	end
+end)
 
 closeButton.MouseButton1Click:Connect(function()
 	local tween = TweenService:Create(
