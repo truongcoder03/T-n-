@@ -1,185 +1,490 @@
--- =========================================================
--- 4. TRUONGCODER_03 GALAXY SKY - MAX HD
--- =========================================================
+local Players = game:GetService("Players")
+local TS = game:GetService("TweenService")
+local RS = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
 
-local SKY_ENABLED = true
-local METEOR_COUNT = 60
-local STAR_COUNT = 180
+local player = Players.LocalPlayer
+local pg = player:WaitForChild("PlayerGui")
+local rng = Random.new()
 
 _G.SkyWar = false
 
-local oldSky = workspace:FindFirstChild("TruongCoderGalaxyHD")
-if oldSky then
-    oldSky:Destroy()
+local OWNER = "TRUONGCODER_03"
+
+-- CLEAN OLD VERSION
+
+for _, name in ipairs({
+    "TruongTest",
+    "TruongCoderBannerUI",
+    "TruongCoderV3"
+}) do
+    local old = pg:FindFirstChild(name)
+    if old then old:Destroy() end
 end
 
-local oldGalaxy = workspace:FindFirstChild("GalaxySkyHD")
-if oldGalaxy then
-    oldGalaxy:Destroy()
+for _, name in ipairs({
+    "GalaxySkyHD",
+    "TruongCoderGalaxyHD",
+    "SkyTest",
+    "TruongGalaxyV3"
+}) do
+    local old = workspace:FindFirstChild(name)
+    if old then old:Destroy() end
 end
 
-local skyFolder = Instance.new("Folder")
-skyFolder.Name = "TruongCoderGalaxyHD"
-skyFolder.Parent = workspace
+-- MAIN GUI
 
-local rng = Random.new()
+local gui = Instance.new("ScreenGui")
+gui.Name = "TruongCoderV3"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 999
+gui.Parent = pg
 
-local palette = {
-    Color3.fromRGB(255, 255, 255),
-    Color3.fromRGB(100, 200, 255),
-    Color3.fromRGB(160, 110, 255),
-    Color3.fromRGB(100, 255, 230),
-    Color3.fromRGB(255, 215, 150),
-    Color3.fromRGB(200, 150, 255)
+local function corner(obj, radius)
+    local c = Instance.new("UICorner", obj)
+    c.CornerRadius = UDim.new(0, radius)
+    return c
+end
+
+local function label(parent, text, size, pos, color)
+    local l = Instance.new("TextLabel")
+    l.BackgroundTransparency = 1
+    l.Size = size
+    l.Position = pos
+    l.Text = text
+    l.TextColor3 = color
+    l.Font = Enum.Font.GothamBold
+    l.TextSize = 14
+    l.TextTruncate = Enum.TextTruncate.AtEnd
+    l.Parent = parent
+    return l
+end
+
+local avatar = "rbxthumb://type=AvatarHeadShot&id="
+    ..player.UserId.."&w=150&h=150"
+
+-- WELCOME DOORS
+
+local welcome = Instance.new("Frame", gui)
+welcome.Size = UDim2.fromOffset(350, 130)
+welcome.Position = UDim2.fromScale(0.5, 0.5)
+welcome.AnchorPoint = Vector2.new(0.5, 0.5)
+welcome.BackgroundColor3 = Color3.fromRGB(16,18,28)
+welcome.ClipsDescendants = true
+corner(welcome, 18)
+
+local ws = Instance.new("UIStroke", welcome)
+ws.Color = Color3.fromRGB(80,220,255)
+ws.Thickness = 2
+
+local wa = Instance.new("ImageLabel", welcome)
+wa.Size = UDim2.fromOffset(76,76)
+wa.Position = UDim2.fromOffset(15,27)
+wa.BackgroundTransparency = 1
+wa.Image = avatar
+corner(wa,38)
+
+label(
+    welcome,
+    "CHÀO MỪNG "..player.DisplayName,
+    UDim2.fromOffset(245,30),
+    UDim2.fromOffset(98,18),
+    Color3.fromRGB(255,215,100)
+)
+
+label(
+    welcome,
+    "GALAXY MAX HD V3",
+    UDim2.fromOffset(245,30),
+    UDim2.fromOffset(98,48),
+    Color3.fromRGB(100,220,255)
+)
+
+label(
+    welcome,
+    "OWNER: "..OWNER,
+    UDim2.fromOffset(245,30),
+    UDim2.fromOffset(98,78),
+    Color3.fromRGB(100,255,170)
+)
+
+local left = Instance.new("Frame", welcome)
+left.Size = UDim2.fromScale(0.5,1)
+left.BackgroundColor3 = Color3.fromRGB(25,30,45)
+left.BorderSizePixel = 0
+left.ZIndex = 5
+
+local right = left:Clone()
+right.Position = UDim2.fromScale(0.5,0)
+right.Parent = welcome
+
+-- MAIN BANNER
+
+local banner = Instance.new("Frame", gui)
+banner.Size = UDim2.fromOffset(285,110)
+banner.Position = UDim2.fromOffset(16,115)
+banner.BackgroundColor3 = Color3.fromRGB(18,20,30)
+banner.ClipsDescendants = true
+banner.Visible = false
+
+local bc = corner(banner,16)
+
+local stroke = Instance.new("UIStroke",banner)
+stroke.Thickness = 2.5
+stroke.Color = Color3.new(1,1,1)
+
+local gradient = Instance.new("UIGradient",stroke)
+gradient.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(
+        0,Color3.fromRGB(0,230,255)
+    ),
+    ColorSequenceKeypoint.new(
+        0.33,Color3.fromRGB(200,70,255)
+    ),
+    ColorSequenceKeypoint.new(
+        0.66,Color3.fromRGB(255,190,60)
+    ),
+    ColorSequenceKeypoint.new(
+        1,Color3.fromRGB(0,230,255)
+    )
+})
+
+local icon = Instance.new("ImageLabel",banner)
+icon.Size = UDim2.fromOffset(54,54)
+icon.Position = UDim2.fromOffset(8,8)
+icon.BackgroundTransparency = 1
+icon.Image = avatar
+corner(icon,27)
+
+local content = Instance.new("Frame",banner)
+content.Size = UDim2.fromScale(1,1)
+content.BackgroundTransparency = 1
+
+label(
+    content,
+    player.DisplayName,
+    UDim2.fromOffset(205,22),
+    UDim2.fromOffset(72,8),
+    Color3.fromRGB(255,215,100)
+)
+
+label(
+    content,
+    "@"..player.Name,
+    UDim2.fromOffset(205,20),
+    UDim2.fromOffset(72,30),
+    Color3.fromRGB(180,190,210)
+)
+
+label(
+    content,
+    OWNER.." HUB",
+    UDim2.fromOffset(205,20),
+    UDim2.fromOffset(72,48),
+    Color3.fromRGB(100,255,170)
+)
+
+local skyOn = true
+
+local skyButton = Instance.new("TextButton",content)
+skyButton.Size = UDim2.fromOffset(265,30)
+skyButton.Position = UDim2.fromOffset(10,73)
+skyButton.BackgroundColor3 = Color3.fromRGB(25,100,85)
+skyButton.Text = "GALAXY SKY: ON"
+skyButton.TextColor3 = Color3.new(1,1,1)
+skyButton.Font = Enum.Font.GothamBold
+skyButton.TextSize = 14
+corner(skyButton,9)
+
+-- DRAG AND MINIMIZE
+
+local handle = Instance.new("TextButton",banner)
+handle.Size = UDim2.new(1,0,0,70)
+handle.BackgroundTransparency = 1
+handle.Text = ""
+handle.ZIndex = 10
+
+local expanded = true
+local dragging = false
+local moved = false
+local startInput
+local startPosition
+local activeInput
+
+handle.InputBegan:Connect(function(input)
+    local kind = input.UserInputType
+
+    if kind == Enum.UserInputType.Touch
+        or kind == Enum.UserInputType.MouseButton1 then
+
+        dragging = true
+        moved = false
+        startInput = input.Position
+        startPosition = banner.Position
+        activeInput = input
+
+        input.Changed:Connect(function()
+            if input.UserInputState
+                == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if not dragging or not gui.Parent then
+        return
+    end
+
+    if input == activeInput
+        or input.UserInputType
+        == Enum.UserInputType.MouseMovement then
+
+        local delta = input.Position - startInput
+
+        if delta.Magnitude > 6 then
+            moved = true
+        end
+
+        banner.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+handle.Activated:Connect(function()
+    if moved then return end
+
+    expanded = not expanded
+    content.Visible = expanded
+
+    local size = expanded
+        and UDim2.fromOffset(285,110)
+        or UDim2.fromOffset(70,70)
+
+    bc.CornerRadius = expanded
+        and UDim.new(0,16)
+        or UDim.new(1,0)
+
+    TS:Create(
+        banner,
+        TweenInfo.new(0.25),
+        {Size = size}
+    ):Play()
+end)
+
+-- SHOW WELCOME
+
+task.spawn(function()
+    task.wait(0.3)
+
+    TS:Create(
+        left,
+        TweenInfo.new(0.7),
+        {Position = UDim2.fromScale(-0.5,0)}
+    ):Play()
+
+    TS:Create(
+        right,
+        TweenInfo.new(0.7),
+        {Position = UDim2.fromScale(1,0)}
+    ):Play()
+
+    task.wait(2.5)
+
+    if welcome.Parent then
+        welcome:Destroy()
+    end
+
+    if banner.Parent then
+        banner.Visible = true
+    end
+end)
+
+-- GALAXY EFFECT SYSTEM
+
+local skyFolder = Instance.new("Folder",workspace)
+skyFolder.Name = "TruongGalaxyV3"
+
+local METEOR_COUNT = 80
+local STAR_COUNT = 200
+
+local colors = {
+    Color3.fromRGB(255,255,255),
+    Color3.fromRGB(100,200,255),
+    Color3.fromRGB(170,100,255),
+    Color3.fromRGB(70,255,235),
+    Color3.fromRGB(255,210,140)
 }
 
 local meteors = {}
 local stars = {}
 
-local function createLightPart(name, size, color)
-    local part = Instance.new("Part")
-    part.Name = name
-    part.Size = Vector3.new(size, size, size)
-    part.Shape = Enum.PartType.Ball
-    part.Material = Enum.Material.Neon
-    part.Color = color
-    part.Anchored = true
-    part.CanCollide = false
-    part.CanTouch = false
-    part.CanQuery = false
-    part.CastShadow = false
-    part.Parent = skyFolder
-
-    return part
+local function part(name,size,color)
+    local p = Instance.new("Part")
+    p.Name = name
+    p.Size = size
+    p.Color = color
+    p.Material = Enum.Material.Neon
+    p.Anchored = true
+    p.CanCollide = false
+    p.CanTouch = false
+    p.CanQuery = false
+    p.CastShadow = false
+    p.Parent = skyFolder
+    return p
 end
-
--- Tạo sao lấp lánh trên cao
-
-for i = 1, STAR_COUNT do
-    local angle = rng:NextNumber(0, math.pi * 2)
-    local elevation = rng:NextNumber(0.2, 1.5)
-    local distance = 2100
-
-    local offset = Vector3.new(
-        math.cos(angle) * math.cos(elevation) * distance,
-        math.sin(elevation) * distance,
-        math.sin(angle) * math.cos(elevation) * distance
-    )
-
-    local size = rng:NextNumber(2, 5)
-
-    local star = createLightPart(
-        "GalaxyStar",
-        size,
-        palette[rng:NextInteger(1, #palette)]
-    )
-
-    table.insert(stars, {
-        part = star,
-        offset = offset,
-        phase = rng:NextNumber(0, 10),
-        frequency = rng:NextNumber(0.8, 3)
-    })
-end
-
--- Tạo lại vị trí sao băng
 
 local function resetMeteor(m)
-    local angle = rng:NextNumber(0, math.pi * 2)
-    local radius = rng:NextNumber(900, 1900)
+    local angle = rng:NextNumber(0,math.pi*2)
+    local radius = rng:NextNumber(100,420)
 
     m.offset = Vector3.new(
-        math.cos(angle) * radius,
-        rng:NextNumber(850, 1600),
-        math.sin(angle) * radius
+        math.cos(angle)*radius,
+        rng:NextNumber(180,350),
+        math.sin(angle)*radius
     )
 
     m.velocity = Vector3.new(
-        rng:NextNumber(-950, -450),
-        rng:NextNumber(-240, -120),
-        rng:NextNumber(100, 380)
+        rng:NextNumber(-140,-90),
+        rng:NextNumber(-45,-25),
+        rng:NextNumber(10,35)
     )
 
-    m.life = rng:NextNumber(1.5, 3.8)
     m.age = 0
-    m.trail:Clear()
+    m.life = rng:NextNumber(1.5,3.5)
 end
 
--- Tạo 60 sao băng MAX HD
+local skyOK, skyError = pcall(function()
 
-for i = 1, METEOR_COUNT do
-    local color = palette[rng:NextInteger(1, #palette)]
-    local size = rng:NextNumber(3, 7)
+    -- STATIC TWINKLING STARS
 
-    local meteor = createLightPart(
-        "GalaxyMeteor",
-        size,
-        color
-    )
+    for i = 1, STAR_COUNT do
+        local angle = rng:NextNumber(0,math.pi*2)
+        local height = rng:NextNumber(120,420)
+        local radius = rng:NextNumber(100,500)
+        local size = rng:NextNumber(0.4,1.4)
 
-    local a0 = Instance.new("Attachment")
-    a0.Position = Vector3.new(0, size / 2, 0)
-    a0.Parent = meteor
-
-    local a1 = Instance.new("Attachment")
-    a1.Position = Vector3.new(0, -size / 2, 0)
-    a1.Parent = meteor
-
-    local trail = Instance.new("Trail")
-    trail.Attachment0 = a0
-    trail.Attachment1 = a1
-    trail.FaceCamera = true
-    trail.LightEmission = 1
-    trail.LightInfluence = 0
-    trail.Lifetime = rng:NextNumber(0.35, 0.85)
-    trail.MinLength = 0.1
-
-    trail.Color = ColorSequence.new({
-        ColorSequenceKeypoint.new(
-            0, Color3.fromRGB(255, 255, 255)
-        ),
-        ColorSequenceKeypoint.new(0.3, color),
-        ColorSequenceKeypoint.new(
-            1, Color3.fromRGB(65, 90, 255)
+        local p = part(
+            "GalaxyStar",
+            Vector3.new(size,size,size),
+            colors[rng:NextInteger(1,#colors)]
         )
-    })
 
-    trail.Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 0),
-        NumberSequenceKeypoint.new(0.3, 0.1),
-        NumberSequenceKeypoint.new(1, 1)
-    })
+        p.Shape = Enum.PartType.Ball
 
-    trail.WidthScale = NumberSequence.new({
-        NumberSequenceKeypoint.new(0, 1),
-        NumberSequenceKeypoint.new(0.4, 0.6),
-        NumberSequenceKeypoint.new(1, 0)
-    })
+        stars[i] = {
+            p = p,
+            offset = Vector3.new(
+                math.cos(angle)*radius,
+                height,
+                math.sin(angle)*radius
+            ),
+            phase = rng:NextNumber(0,6.28)
+        }
+    end
 
-    trail.Parent = meteor
+    -- SHOOTING STARS
 
-    local m = {
-        part = meteor,
-        trail = trail
-    }
+    for i = 1, METEOR_COUNT do
+        local color =
+            colors[rng:NextInteger(1,#colors)]
 
-    resetMeteor(m)
-    m.age = rng:NextNumber(0, m.life)
+        local p = part(
+            "ShootingStar",
+            Vector3.new(0.9,0.9,0.9),
+            color
+        )
 
-    table.insert(meteors, m)
+        p.Shape = Enum.PartType.Ball
+
+        local a = Instance.new("Attachment",p)
+        a.Position = Vector3.new(0,0.45,0)
+
+        local b = Instance.new("Attachment",p)
+        b.Position = Vector3.new(0,-0.45,0)
+
+        local trail = Instance.new("Trail",p)
+        trail.Attachment0 = a
+        trail.Attachment1 = b
+        trail.Lifetime = 0.65
+        trail.FaceCamera = true
+        trail.LightEmission = 1
+        trail.LightInfluence = 0
+
+        trail.Color = ColorSequence.new(
+            Color3.new(1,1,1),
+            color
+        )
+
+        trail.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0,0),
+            NumberSequenceKeypoint.new(0.4,0.25),
+            NumberSequenceKeypoint.new(1,1)
+        })
+
+        trail.WidthScale = NumberSequence.new({
+            NumberSequenceKeypoint.new(0,1),
+            NumberSequenceKeypoint.new(1,0)
+        })
+
+        local m = {
+            p = p,
+            trail = trail
+        }
+
+        resetMeteor(m)
+        m.age = rng:NextNumber(0,m.life)
+        meteors[i] = m
+    end
+end)
+
+if not skyOK then
+    skyOn = false
+    skyButton.Text = "SKY ERROR - CHECK LOG"
+    warn("GALAXY ERROR: "..tostring(skyError))
 end
 
--- =========================================================
--- 5. HỆ THỐNG CHUYỂN ĐỘNG BẦU TRỜI
--- =========================================================
+-- SKY TOGGLE
 
-local galaxyClock = 0
-local skyConnection
+skyButton.Activated:Connect(function()
 
-skyConnection = RunService.RenderStepped:Connect(function(dt)
+    if not skyOK then return end
 
-    if not skyFolder.Parent or not screenGui.Parent then
-        skyConnection:Disconnect()
+    skyOn = not skyOn
+
+    skyButton.Text = skyOn
+        and "GALAXY SKY: ON"
+        or "GALAXY SKY: OFF"
+
+    skyButton.BackgroundColor3 = skyOn
+        and Color3.fromRGB(25,100,85)
+        or Color3.fromRGB(110,40,50)
+
+    for _, s in ipairs(stars) do
+        s.p.Transparency = skyOn and 0 or 1
+    end
+
+    for _, m in ipairs(meteors) do
+        m.p.Transparency = skyOn and 0 or 1
+        m.trail.Enabled = skyOn
+        m.trail:Clear()
+    end
+end)
+
+-- RENDER ENGINE
+
+local clock = 0
+local connection
+
+connection = RS.RenderStepped:Connect(function(dt)
+
+    if not gui.Parent then
+        connection:Disconnect()
 
         if skyFolder.Parent then
             skyFolder:Destroy()
@@ -188,7 +493,10 @@ skyConnection = RunService.RenderStepped:Connect(function(dt)
         return
     end
 
-    if not SKY_ENABLED then
+    clock = clock + dt
+    gradient.Rotation = (clock*110)%360
+
+    if not skyOn or not skyFolder.Parent then
         return
     end
 
@@ -197,39 +505,31 @@ skyConnection = RunService.RenderStepped:Connect(function(dt)
 
     local cameraPos = camera.CFrame.Position
 
-    galaxyClock += dt
+    for _, s in ipairs(stars) do
+        s.p.Position = cameraPos + s.offset
 
-    -- Sao lấp lánh
-
-    for _, star in ipairs(stars) do
-        star.part.Position = cameraPos + star.offset
-
-        star.part.Transparency =
-            0.15 + math.sin(
-                galaxyClock * star.frequency + star.phase
-            ) * 0.15 + 0.15
+        s.p.Transparency =
+            0.35 + math.sin(
+                clock*2+s.phase
+            )*0.3
     end
 
-    -- Mưa sao băng liên tục
-
     for _, m in ipairs(meteors) do
-        m.age += dt
+        m.age = m.age + dt
+        m.offset = m.offset + m.velocity*dt
 
-        m.offset += m.velocity * dt
+        if m.age >= m.life
+            or m.offset.Y < 100 then
 
-        if m.age >= m.life or m.offset.Y < 650 then
             resetMeteor(m)
-            m.part.Position = cameraPos + m.offset
+            m.p.Position = cameraPos+m.offset
             m.trail:Clear()
+
         else
-            m.part.Position = cameraPos + m.offset
+            m.p.Position = cameraPos+m.offset
         end
     end
 end)
 
-print("================================")
-print("TRUONGCODER_03 HUB")
-print("GALAXY SKY MAX HD")
-print("60 METEORS + 180 GALAXY STARS")
-print("SKY EFFECT ACTIVATED")
-print("================================")
+print("TRUONGCODER_03 HUB V3 LOADED")
+print("GALAXY MAX HD READY")
