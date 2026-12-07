@@ -1,4 +1,4 @@
--- TRUONGCODER_03 | V18 ALL IN ONE | LocalScript
+-- TRUONGCODER_03 | V24 ALL IN ONE | LocalScript
 local P=game:GetService('Players')
 local R=game:GetService('RunService')
 local T=game:GetService('TweenService')
@@ -340,9 +340,10 @@ on(P.PlayerRemoving,function(p) refresh(p) end)
 
 -- Guide tab: screenshots supplied by the owner. Optional Roblox image asset IDs.
 local GUIDE_ASSET_IDS = {0,0,0,0}
-local tabProfile=btn(main,'CHECK HỒ SƠ',12,49,226,29)
-local tabGuide=btn(main,'HD VÀO SVV',246,49,226,29)
-local tabQR=btn(main,'QR • MB BANK',480,49,228,29)
+local tabProfile=btn(main,'CHECK HỒ SƠ',12,49,170,29)
+local tabGuide=btn(main,'HD VÀO SVV',188,49,170,29)
+local tabQR=btn(main,'QR • MB BANK',364,49,170,29)
+local tabBoat=btn(main,'THUYỀN',540,49,168,29)
 local guide=box(main,12,84,696,376,dark); guide.Visible=false
 local guideTitle=text(guide,'HƯỚNG DẪN VÀO SERVER RIÊNG',10,4,676,25,17,gold)
 local steps={
@@ -449,9 +450,50 @@ local function showQR()
   qnote.Text='Không tải được ảnh QR. Xem thông tin bên phải.'
  end)
 end
+local boat=box(main,12,84,696,376,dark); boat.Visible=false
+text(boat,'TRUONGCODER | BOAT SPEED',10,12,676,35,22,gold)
+local speed=440; local boostOn=false
+local speedToggle=btn(boat,'BOAT SPEED: OFF',20,65,656,45)
+local speedInput=text(boat,'440',160,125,376,45,22,white,'TextBox')
+speedInput.BackgroundTransparency=0; speedInput.BackgroundColor3=panel; speedInput.ClearTextOnFocus=false
+local speedMinus=btn(boat,'−',20,125,125,45)
+local speedPlus=btn(boat,'+',551,125,125,45)
+local maxBoost=btn(boat,'MAX BOOST 440',20,185,656,45)
+text(boat,'Lái mặc định • Không hiệu ứng thuyền',20,245,656,45,15,white)
+local boatStatus=text(boat,'Ngồi ghế lái thuyền để sử dụng',20,305,656,45,15,blue)
+local oldSeat,originalSpeed
+local function restoreSeat()
+ if oldSeat and oldSeat.Parent then oldSeat.MaxSpeed=originalSpeed end
+ oldSeat=nil; originalSpeed=nil
+end
+local function setSpeed(n)
+ n=tonumber(n); if n and n==n then speed=math.clamp(math.floor(n),50,440) end; speedInput.Text=tostring(speed)
+end
+local function refreshBoat() speedToggle.Text=boostOn and 'BOAT SPEED: ON' or 'BOAT SPEED: OFF' end
+on(speedInput.FocusLost,function() setSpeed(speedInput.Text) end)
+on(speedMinus.Activated,function() setSpeed(speed-50) end)
+on(speedPlus.Activated,function() setSpeed(speed+50) end)
+on(speedToggle.Activated,function() boostOn=not boostOn; if not boostOn then restoreSeat() end; refreshBoat() end)
+on(maxBoost.Activated,function() setSpeed(440); boostOn=true; refreshBoat() end)
+on(gui.Destroying,restoreSeat)
+on(R.Heartbeat,function()
+ if not alive then return end
+ local c=me.Character; local h=c and c:FindFirstChildOfClass('Humanoid'); local seat=h and h.SeatPart
+ if oldSeat and (seat~=oldSeat or not boostOn) then restoreSeat() end
+ if not seat or not seat:IsA('VehicleSeat') then boatStatus.Text='Ngồi ghế lái thuyền để sử dụng'; return end
+ if boostOn then
+  if not oldSeat then oldSeat=seat; originalSpeed=seat.MaxSpeed end
+  seat.MaxSpeed=speed
+  local d=seat.CFrame.LookVector; local v=seat.AssemblyLinearVelocity; local t=seat.ThrottleFloat
+  seat.AssemblyLinearVelocity=Vector3.new(d.X*speed*t,v.Y,d.Z*speed*t)
+ end
+ local v=seat.AssemblyLinearVelocity; local actual=Vector3.new(v.X,0,v.Z).Magnitude
+ boatStatus.Text='Tốc độ: '..math.floor(actual)..' | Cài: '..speed
+end)
+
 local profileObjects={}
 for _,obj in ipairs(main:GetChildren()) do
- if obj:IsA('GuiObject') and obj~=guide and obj~=qr and obj~=tabQR and obj~=tabProfile and obj~=tabGuide and obj~=dragHeader and obj~=title and obj~=logged and obj~=minus and obj~=plus and obj~=close then table.insert(profileObjects,obj) end
+ if obj:IsA('GuiObject') and obj~=guide and obj~=qr and obj~=boat and obj~=tabBoat and obj~=tabQR and obj~=tabProfile and obj~=tabGuide and obj~=dragHeader and obj~=title and obj~=logged and obj~=minus and obj~=plus and obj~=close then table.insert(profileObjects,obj) end
 end
 -- Move the entire menu from any tab's non-interactive surface.
 -- Scrolling lists and buttons retain their native touch actions.
@@ -489,7 +531,8 @@ end)
 on(U.InputEnded,function(i) if i==dragSurfaceActive then dragSurfaceActive=nil end end)
 local function setTab(which)
  for _,obj in ipairs(profileObjects) do obj.Visible=which=='profile' end
- guide.Visible=which=='guide'; qr.Visible=which=='qr'
+ guide.Visible=which=='guide'; qr.Visible=which=='qr'; boat.Visible=which=='boat'
+ tabBoat.TextColor3=which=='boat' and blue or white
  tabProfile.TextColor3=which=='profile' and blue or white
  tabGuide.TextColor3=which=='guide' and blue or white
  tabQR.TextColor3=which=='qr' and blue or white
@@ -498,6 +541,7 @@ end
 on(tabProfile.Activated,function() setTab('profile') end)
 on(tabGuide.Activated,function() setTab('guide') end)
 on(tabQR.Activated,function() setTab('qr') end)
+on(tabBoat.Activated,function() setTab('boat') end)
 setTab('profile')
 
 local backdrop=Instance.new('UIGradient',main); backdrop.Color=ColorSequence.new(Color3.fromRGB(255,255,255),Color3.fromRGB(165,155,255)); backdrop.Rotation=35
@@ -516,7 +560,7 @@ local function toggleInspector()
   if first then first=false; refresh(); inspect(me.UserId,me.Name) end
  end
 end
-return toggleInspector, function() if alive then gui:Destroy() end end
+return toggleInspector, function() if alive then restoreSeat(); gui:Destroy() end end
 
 end)
 if okInspector then toggleInspector=openFn; cleanupInspector=closeFn else warn('PROFILE ERROR: '..tostring(openFn)) end
@@ -527,7 +571,7 @@ _G.TruongV12Cleanup=function() if cleanupInspector then cleanupInspector() end; 
 local intro=box(gui,0,0,380,215,dark); intro.AnchorPoint=Vector2.new(.5,.5); intro.Position=UDim2.fromScale(.5,.5); intro.ClipsDescendants=true; intro.ZIndex=5; local ig=border(intro)
 local is=Instance.new('UIScale',intro); is.Scale=.5
 local function it(s,y,h,n) local l=text(intro,s,0,y,380,h,n,gold); l.ZIndex=6; return l end
-local emblem=it('◆',8,42,35); local logo=it('TRUONGCODER_03',52,40,25); it('L U X U R Y  •  V 1 8',93,23,13); local loading=it('Khởi tạo giao diện...',130,26,12)
+local emblem=it('◆',8,42,35); local logo=it('TRUONGCODER_03',52,40,25); it('L U X U R Y  •  V 2 4',93,23,13); local loading=it('Khởi tạo giao diện...',130,26,12)
 local track=box(intro,22,175,336,5,panel); track.ZIndex=6; local bar=box(track,0,0,1,5,gold); bar.ZIndex=7
 local left=box(intro,0,0,190,215,panel); left.ZIndex=9; local right=box(intro,190,0,190,215,panel); right.ZIndex=9; local scan=box(intro,0,0,2,215,gold); scan.ZIndex=8; scan.BackgroundTransparency=.5
 drag(intro,intro)
@@ -549,9 +593,44 @@ local function trail(p,width,lifetime)
  local t=Instance.new('Trail',p); t.Attachment0=a; t.Attachment1=b; t.FaceCamera=true; t.LightEmission=1; t.LightInfluence=0; t.Lifetime=lifetime; t.MinLength=4; t.WidthScale=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(1,0)}); t.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(1,1)}); return t
 end
 local function reset(m)
- local h=rng:NextNumber(); m.t.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,white),ColorSequenceKeypoint.new(.3,Color3.fromHSV(h,.8,1)),ColorSequenceKeypoint.new(1,Color3.fromHSV((h+.3)%1,.9,1))}); m.pos=origin+Vector3.new(rng:NextNumber(-2500,2500),rng:NextNumber(1400,2000),rng:NextNumber(-2500,2500)); m.vel=direction*rng:NextNumber(250,450); m.age=0; m.life=rng:NextNumber(3,6); m.p.Position=m.pos; m.t:Clear()
+ local h=rng:NextNumber(); m.t.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,white),ColorSequenceKeypoint.new(.3,Color3.fromHSV(h,.8,1)),ColorSequenceKeypoint.new(1,Color3.fromHSV((h+.3)%1,.9,1))}); m.pos=origin+Vector3.new(rng:NextNumber(-1100,1100),rng:NextNumber(350,800),rng:NextNumber(-1100,1100)); m.vel=direction*rng:NextNumber(250,450); m.age=0; m.life=rng:NextNumber(3,6); m.p.Position=m.pos; m.t:Clear()
 end
- task.spawn(function() local ok,err=pcall(function() local c=me.Character or me.CharacterAdded:Wait(); local root=c:WaitForChild('HumanoidRootPart',10); assert(root,'No root'); origin=root.Position; for i=1,350 do if not alive then return end; local p=part(folder,Vector3.new(4,4,4),white); p.Shape=Enum.PartType.Ball; local m={p=p,t=trail(p,3,.8),visible=true}; reset(m); p.Transparency=0; m.age=rng:NextNumber(0,m.life); meteors[i]=m; if i%20==0 then task.wait() end end; ready=true end); if not ok then failed=true; warn('V18 SKY: '..tostring(err)) end end)
+ task.spawn(function() local ok,err=pcall(function() local c=me.Character or me.CharacterAdded:Wait(); local root=c:WaitForChild('HumanoidRootPart',10); assert(root,'No root'); origin=root.Position; for i=1,350 do if not alive then return end; local p=part(folder,Vector3.new(4,4,4),white); p.Shape=Enum.PartType.Ball; local m={p=p,t=trail(p,3,.8),visible=true}; reset(m); p.Transparency=0; m.age=rng:NextNumber(0,m.life); meteors[i]=m; if i%20==0 then task.wait() end end; ready=true end); if not ok then failed=true; warn('V24 SKY: '..tostring(err)) end end)
+-- Sky meteors only: no full-screen grading or global bloom.
+local lighting=game:GetService('Lighting')
+for _,name in ipairs({'TruongV21SkyGrade','TruongV21Bloom'}) do
+ local effect=lighting:FindFirstChild(name); if effect then effect:Destroy() end
+end
+-- Camera-relative celestial decoration, entirely above the horizon.
+local galaxy={}; local galaxyRng=Random.new(2403)
+local palette={Color3.fromRGB(155,85,255),Color3.fromRGB(65,145,255),Color3.fromRGB(255,85,185),Color3.fromRGB(105,220,255)}
+for i=1,180 do
+ local angle=galaxyRng:NextNumber(0,math.pi*2)
+ local elevation=galaxyRng:NextNumber(.28,1.48)
+ local dir=Vector3.new(math.cos(angle)*math.cos(elevation),math.sin(elevation),math.sin(angle)*math.cos(elevation))
+ local size=galaxyRng:NextNumber(1.4,5)
+ local star=part(folder,Vector3.new(size,size,size),palette[(i-1)%#palette+1]); star.Shape=Enum.PartType.Ball
+ table.insert(galaxy,{p=star,dir=dir,phase=galaxyRng:NextNumber(0,6.28)})
+end
+for i=1,22 do
+ local angle=i/22*math.pi*2
+ local elevation=.57+.22*math.sin(angle*2)
+ local dir=Vector3.new(math.cos(angle)*math.cos(elevation),math.sin(elevation),math.sin(angle)*math.cos(elevation))
+ local anchor=part(folder,Vector3.one,palette[(i-1)%#palette+1])
+ local cloud=Instance.new('ParticleEmitter',anchor)
+ cloud.Texture='rbxasset://textures/particles/smoke_main.dds'; cloud.Color=ColorSequence.new(palette[(i-1)%#palette+1]); cloud.LightEmission=1; cloud.LightInfluence=0; cloud.Lifetime=NumberRange.new(2,4); cloud.Speed=NumberRange.new(0); cloud.Rate=3; cloud.LockedToPart=true; cloud.Size=NumberSequence.new(180,240); cloud.Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(.35,.83),NumberSequenceKeypoint.new(1,1)}); cloud.Enabled=false
+ table.insert(galaxy,{p=anchor,dir=dir,cloud=cloud})
+end
+local galaxyTime=0
+on(R.RenderStepped,function(dt)
+ if not alive then return end
+ local cam=workspace.CurrentCamera; if not cam then return end
+ galaxyTime=galaxyTime+dt
+ for _,g in ipairs(galaxy) do
+  g.p.Position=cam.CFrame.Position+g.dir*1750
+  if g.cloud then g.cloud.Enabled=true else g.p.Transparency=.15+.45*(.5+.5*math.sin(galaxyTime*2+g.phase)) end
+ end
+end)
 -- No character electric effects. Remove leftovers from earlier HUB versions.
 local characterOutline
 local function removeOldCharacterFX(c)
@@ -571,7 +650,7 @@ on(R.RenderStepped,function(dt)
  if ft>=1/30 then ft=0; if characterOutline and characterOutline.Parent then characterOutline.OutlineColor=Color3.fromHSV((clock*.25)%1,.85,1) end end
  if intro.Parent then ig.Rotation=clock*70%360; emblem.Rotation=math.sin(clock*2)*12; scan.Position=UDim2.fromOffset(clock*160%380,0) end
  if elapsed>=1.5 then fps=math.floor(frames/elapsed); frames=0; elapsed=0; if fps<50 then count=math.max(80,count-30) elseif fps>=58 then count=math.min(350,count+15) end end
- if ready and st>= (fps<45 and 1/24 or 1/40) then local step=st; st=0; for i,m in ipairs(meteors) do if i<=count then if not m.visible then reset(m); m.visible=true; m.p.Transparency=0; m.t.Enabled=true end; m.age=m.age+step; m.pos=m.pos+m.vel*step; if m.age>=m.life or m.pos.Y<origin.Y+1200 then reset(m) else m.p.Position=m.pos end elseif m.visible then m.visible=false; m.p.Transparency=1; m.t.Enabled=false; m.t:Clear() end end end
+ if ready and st>= (fps<45 and 1/24 or 1/40) then local step=st; st=0; local cam=workspace.CurrentCamera; if cam then origin=cam.CFrame.Position end; for i,m in ipairs(meteors) do if i<=count then if not m.visible then reset(m); m.visible=true; m.p.Transparency=0; m.t.Enabled=true end; m.age=m.age+step; m.pos=m.pos+m.vel*step; if m.age>=m.life or m.pos.Y<origin.Y+150 or (m.pos-origin).Magnitude>2200 then reset(m) else m.p.Position=m.pos end elseif m.visible then m.visible=false; m.p.Transparency=1; m.t.Enabled=false; m.t:Clear() end end end
 
 end)
-print('TRUONGCODER_03 V18 ALL IN ONE')
+print('TRUONGCODER_03 V24 ALL IN ONE')
