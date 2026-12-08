@@ -1,4 +1,4 @@
--- TRUONGCODER_03 | V24 ALL IN ONE | LocalScript
+-- TRUONGCODER_03 | V25 ALL IN ONE | LocalScript
 local P=game:GetService('Players')
 local R=game:GetService('RunService')
 local T=game:GetService('TweenService')
@@ -431,7 +431,87 @@ speedInput.BackgroundTransparency=0; speedInput.BackgroundColor3=panel; speedInp
 local speedMinus=btn(boat,'−',20,125,125,45)
 local speedPlus=btn(boat,'+',551,125,125,45)
 local maxBoost=btn(boat,'MAX BOOST 440',20,185,656,45)
-text(boat,'Lái mặc định • Không hiệu ứng thuyền',20,245,656,45,15,white)
+local auto, rocks, stopIsland = false, false, true
+local autoButton=btn(boat,'TỰ LÁI: OFF',20,245,210,45)
+local rockButton=btn(boat,'XUYÊN ĐÁ: OFF',243,245,210,45)
+local stopButton=btn(boat,'DỪNG ĐẢO: ON',466,245,210,45)
+-- Floating auto-drive stop control, independent of the menu.
+local quick=box(gui,20,210,156,40,dark); quick.Visible=false; quick.ZIndex=50
+border(quick)
+local grip=text(quick,'↕',0,0,34,40,18,gold); grip.ZIndex=51
+local quickStop=btn(quick,'DỪNG LÁI',36,4,116,32); quickStop.ZIndex=51
+quickStop.BackgroundColor3=Color3.fromRGB(125,35,45)
+drag(quick,grip)
+local function setAuto(value)
+ auto=value
+ autoButton.Text='TỰ LÁI: '..(auto and 'ON' or 'OFF')
+ quick.Visible=auto
+ if not auto then
+  local c=me.Character; local h=c and c:FindFirstChildOfClass('Humanoid'); local seat=h and h.SeatPart
+  if seat and seat:IsA('VehicleSeat') then seat.ThrottleFloat=0 end
+ end
+end
+on(autoButton.Activated,function() setAuto(not auto) end)
+on(quickStop.Activated,function() setAuto(false) end)
+on(rockButton.Activated,function() rocks=not rocks; rockButton.Text='XUYÊN ĐÁ: '..(rocks and 'ON' or 'OFF') end)
+on(stopButton.Activated,function() stopIsland=not stopIsland; stopButton.Text='DỪNG ĐẢO: '..(stopIsland and 'ON' or 'OFF') end)
+local changed={}
+local activeBoat
+local function restoreRocks()
+ for part,value in pairs(changed) do if part.Parent then part.CanCollide=value end end
+ table.clear(changed); activeBoat=nil
+end
+on(gui.Destroying,restoreRocks)
+local function resolveBoat(seat)
+ local cur=seat.Parent
+ while cur and cur~=workspace do
+  if cur:IsA('Model') then
+   local count=0
+   for _,d in ipairs(cur:GetChildren()) do if d:IsA('BasePart') then count=count+1 end end
+   if count>=2 then return cur end
+  end
+  cur=cur.Parent
+ end
+ return seat.Parent
+end
+local function applyNoclip(model)
+ if activeBoat~=model then restoreRocks(); activeBoat=model end
+ for _,d in ipairs(model:GetDescendants()) do
+  if d:IsA('BasePart') then
+   if changed[d]==nil then changed[d]=d.CanCollide end
+   d.CanCollide=false
+  end
+ end
+end
+local function isIsland(part,pos,seatY)
+ if pos.Y<seatY-10 then return false end
+ local n=part.Name:lower()
+ if n:find('rock') or n:find('coral') or n:find('boulder') or n:find('stone') then return false end
+ local model=part:FindFirstAncestorOfClass('Model')
+ if model then
+  local m=model.Name:lower()
+  if m:find('rock') or m:find('coral') or m:find('boulder') or m:find('debris') then return false end
+  local _,size=model:GetBoundingBox()
+  if math.max(size.X,size.Z)>220 then return true end
+ end
+ if part:IsA('Terrain') then return true end
+ return part:IsA('BasePart') and math.max(part.Size.X,part.Size.Y,part.Size.Z)>170
+end
+local function boatScan(seat,character,direction,distance)
+ local ignore={character,resolveBoat(seat)}
+ local params=RaycastParams.new(); params.FilterType=Enum.RaycastFilterType.Exclude; params.IgnoreWater=true
+ for _,offset in ipairs({-6,0,6}) do
+  local origin=seat.Position+seat.CFrame.RightVector*offset
+  for _=1,12 do
+   params.FilterDescendantsInstances=ignore
+   local hit=workspace:Raycast(origin,direction*distance,params)
+   if not hit then break end
+   if isIsland(hit.Instance,hit.Position,seat.Position.Y) then return true end
+   table.insert(ignore,hit.Instance)
+  end
+ end
+ return false
+end
 local boatStatus=text(boat,'Ngồi ghế lái thuyền để sử dụng',20,305,656,45,15,blue)
 local oldSeat,originalSpeed
 local function restoreSeat()
@@ -452,11 +532,17 @@ on(R.Heartbeat,function()
  if not alive then return end
  local c=me.Character; local h=c and c:FindFirstChildOfClass('Humanoid'); local seat=h and h.SeatPart
  if oldSeat and (seat~=oldSeat or not boostOn) then restoreSeat() end
- if not seat or not seat:IsA('VehicleSeat') then boatStatus.Text='Ngồi ghế lái thuyền để sử dụng'; return end
+ if not seat or not seat:IsA('VehicleSeat') then restoreRocks(); boatStatus.Text='Ngồi ghế lái thuyền để sử dụng'; return end
+  if not rocks then restoreRocks() else applyNoclip(resolveBoat(seat)) end
+  local d=seat.CFrame.LookVector; local flat=Vector3.new(d.X,0,d.Z)
+  local blocked=false
+  if flat.Magnitude>0.01 and (rocks or stopIsland) then blocked=boatScan(seat,c,flat.Unit,math.clamp(seat.AssemblyLinearVelocity.Magnitude*.6+25,35,300)) end
+  if auto then seat.ThrottleFloat=1 end
+  if blocked and stopIsland then restoreRocks(); seat.ThrottleFloat=0; local v=seat.AssemblyLinearVelocity; seat.AssemblyLinearVelocity=Vector3.new(0,v.Y,0); boatStatus.Text='Vật cản phía trước • Đã dừng'; return end
  if boostOn then
   if not oldSeat then oldSeat=seat; originalSpeed=seat.MaxSpeed end
   seat.MaxSpeed=speed
-  local d=seat.CFrame.LookVector; local v=seat.AssemblyLinearVelocity; local t=seat.ThrottleFloat
+  local d=seat.CFrame.LookVector; local v=seat.AssemblyLinearVelocity; local t=auto and 1 or seat.ThrottleFloat
   seat.AssemblyLinearVelocity=Vector3.new(d.X*speed*t,v.Y,d.Z*speed*t)
  end
  local v=seat.AssemblyLinearVelocity; local actual=Vector3.new(v.X,0,v.Z).Magnitude
@@ -623,4 +709,4 @@ on(R.RenderStepped,function(dt)
  if ready and st>= (fps<45 and 1/24 or 1/40) then local step=st; st=0; local cam=workspace.CurrentCamera; if cam then origin=cam.CFrame.Position end; for i,m in ipairs(meteors) do if i<=count then if not m.visible then reset(m); m.visible=true; m.p.Transparency=0; m.t.Enabled=true end; m.age=m.age+step; m.pos=m.pos+m.vel*step; if m.age>=m.life or m.pos.Y<origin.Y+150 or (m.pos-origin).Magnitude>2200 then reset(m) else m.p.Position=m.pos end elseif m.visible then m.visible=false; m.p.Transparency=1; m.t.Enabled=false; m.t:Clear() end end end
 
 end)
-print('TRUONGCODER_03 V24 ALL IN ONE')
+print('TRUONGCODER_03 V26 ALL IN ONE')
