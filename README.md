@@ -574,6 +574,14 @@ flash.Parent = root
 local camName = "KamuiVortexCam_" .. tostring(math.random(100000, 999999))
 local camState = { roll = 0, shake = 0 }
 local playing = false
+local selectedFov
+_G.TruongSetCameraFov = function(value)
+ selectedFov = math.clamp(value,30,120)
+ local camera = workspace.CurrentCamera
+ if camera and not playing then
+  game:GetService("TweenService"):Create(camera,TweenInfo.new(.15,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{FieldOfView=selectedFov}):Play()
+ end
+end
 local stopCurrent = nil
 local conn = nil
 
@@ -1065,7 +1073,7 @@ local function play(opts)
 		camState.shake = 0
 
 		if cam then
-			pcall(function() cam.FieldOfView = baseFov end)
+			pcall(function() cam.FieldOfView = selectedFov or baseFov end)
 		end
 
 		blur:Destroy()
@@ -1506,6 +1514,7 @@ _G.KamuiPlay = function(opts)
 end
 
 _G.KamuiVortexCleanup = function()
+ _G.TruongSetCameraFov=nil
  CFG.videoLoop=false; CFG.loop=false
  if videoGui then videoGui:Destroy(); videoGui=nil end
 	if stopCurrent then
@@ -2112,6 +2121,41 @@ do
   on(b.FocusLost,function() local v=tonumber(b.Text); if v and v==v then v=math.clamp(v,lo,hi); if integer then v=math.floor(v+.5) end; cfg()[key]=v; save() end; update() end)
  end
  local function action(label,fn) local x,y=slot(); local b=btn(scroll,label,x,y,320,44); on(b.Activated,fn) end
+ -- FOV: independent camera angle, no crosshair.
+ do
+  local x,y=slot()
+  local camera=workspace.CurrentCamera
+  local value=math.clamp(math.floor((camera and camera.FieldOfView or 70)+.5),30,120)
+  local label=text(scroll,'FOV: '..value,x,y,320,18,14,white)
+  local track=btn(scroll,'',x+8,y+21,304,23)
+  track.AutoButtonColor=false
+  local fill=box(track,0,0,0,23,blue)
+  fill.Active=false
+  local function setFov(v,apply)
+   value=math.clamp(math.floor(v+.5),30,120)
+   label.Text='FOV: '..value
+   fill.Size=UDim2.new((value-30)/90,0,1,0)
+   if apply and _G.TruongSetCameraFov then _G.TruongSetCameraFov(value) end
+  end
+  local held
+  local function slide(i)
+   local w=track.AbsoluteSize.X
+   if w>0 then setFov(30+90*math.clamp((i.Position.X-track.AbsolutePosition.X)/w,0,1),true) end
+  end
+  on(track.InputBegan,function(i)
+   if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
+    held=i; scroll.ScrollingEnabled=false; slide(i)
+   end
+  end)
+  on(U.InputChanged,function(i)
+   if held and (i==held or (held.UserInputType==Enum.UserInputType.MouseButton1 and i.UserInputType==Enum.UserInputType.MouseMovement)) then slide(i) end
+  end)
+  on(U.InputEnded,function(i)
+   if i==held then held=nil; scroll.ScrollingEnabled=true end
+  end)
+  action('RESET FOV (70)',function() setFov(70,true) end)
+  setFov(value,false)
+ end
  action('TEST KAMUI',function() if _G.KamuiPlay then _G.KamuiPlay() end end)
  action('LƯU KAMUI',save)
  action('RESET KAMUI',function() for k,v in pairs(defaults) do cfg()[k]=v end; save(); for _,f in ipairs(refreshers) do f() end; if _G.TruongKamuiWatch then _G.TruongKamuiWatch() end end)
